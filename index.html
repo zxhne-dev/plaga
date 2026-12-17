@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plaga • Labirynt nocy</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#060b13;color:#f8eed5;font:16px/1.6 Georgia,serif;overflow:hidden;user-select:none}
+canvas,#menu{position:fixed;inset:0;width:100%;height:100%}
+#menu{background:linear-gradient(90deg,#030710e0,transparent 61%);display:flex;align-items:center;padding:6vw}
+[hidden]{display:none!important}
+#panel{max-width:min(36vw,450px)}
+.label,button{font:600 11px/1.6 system-ui;letter-spacing:.2em;text-transform:uppercase}
+.label{color:#eec381;display:flex;align-items:center;gap:14px}
+.label:before{content:"";width:38px;height:1px;background:currentColor}
+h1{font-size:clamp(42px,6.65vw,115px);font-weight:400;line-height:1;margin:24px 0;letter-spacing:.13em;text-shadow:0 3px 30px #000}
+p{font-size:clamp(15px,1.35vw,22px);color:#e0e3e5;text-shadow:0 2px 6px black;margin:0 0 32px}
+button{color:#fff3d4;background:#191812ab;border:1px solid #d5b278;padding:16px 27px;cursor:pointer;transition:.2s}
+button:hover,button:focus{background:#e2c18e;color:#171614}
+@media(max-width:760px){#panel{max-width:84vw}#menu{background:#01061077}}
+@media(max-height:520px){h1{margin:10px 0}p{margin-bottom:12px}}
+</style>
+<canvas id="view"></canvas>
+<div id="menu"><div id="panel">
+<div class="label">Labirynt nocy</div>
+<h1 id="title">PLAGA</h1>
+<p id="info"></p>
+<button id="play">Wejdź do labiryntu</button></div>
+</div>
+<script src="vendor/three.min.js"></script><script src="src/logic/hunter.js"></script><script src="src/logic/maze.js"></script>
+<script src="src/render/world.js"></script><script src="src/render/ornament.js"></script><script src="src/render/illustration.js"></script><script src="src/characters/crab.js"></script><script src="src/characters/player.js"></script><script src="assets/nose-data.js"></script><script src="src/characters/nose.js"></script><script src="src/render/dust.js"></script><script src="src/sound.js"></script><script src="src/render/camera.js"></script><script src="src/game.js"></script>
+</html>
+
+
