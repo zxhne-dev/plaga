@@ -2,7 +2,7 @@
 const hero=group(scene),actor=createPlayer(hero);
 const shadow=part(hero,new T.PlaneGeometry(1.7,1.35),new T.MeshBasicMaterial({map:soft,color:0x000000,transparent:true,opacity:.9,depthWrite:false}),0,.024,0);
 shadow.rotation.x=-Math.PI/2;shadow.castShadow=false;
-const animateNose=createNose();
+const animateNose=createNose(),showDetails=studio.prepare(),ending=createEnding();
 function particles(n,size,opacity){
   const geo=new T.BufferGeometry();
   for(const name of ["position","color"])geo.setAttribute(name,new T.BufferAttribute(new Float32Array(n*3),3));
@@ -49,8 +49,13 @@ function combineRigid(parent){
     g.setIndex(indices);part(parent,g,m,0,0,0);
   }
 }
-for(const f of fixtures)combineRigid(f.g);
+for(const f of fixtures){
+  combineRigid(f.g);
+  // Only solid parts of the housing cast shadows, never the light itself.
+  for(const o of f.g.children)if(o.isMesh&&!o.material.transparent)o.castShadow=true;
+}
 combineRigid(gate);
+for(const o of gate.children)if(o.isMesh)o.castShadow=true;
 hero.traverse(o=>{if(o.isGroup&&o.children.length>3)combineRigid(o)});
 const score=prepareScore();
 let audio,mixer,muted=false;
@@ -67,11 +72,11 @@ function sound(){
 }
 let motion,p,ai,mode="intro",t=0,clock=performance.now(),acc=0,drag=false;
 function reset(){
-  maze.reset();motion=new Motion();p={...maze.start};ai=new Night.Stalker(maze);
+  ending.reset();maze.reset();motion=new Motion();p={...maze.start};ai=new Night.Stalker(maze);
   orbit.reset();acc=0;hero.rotation.y=0;t=0;
 }
 function stop(reason){
-  if(mode!=="play")return;
+  if(mode!=="play"&&!(mode==="ending"&&reason==="lost"))return;
   mode=reason;keys.clear();drag=false;sound();
   if(document.pointerLockElement)document.exitPointerLock();
   $("menu").hidden=false;
@@ -81,6 +86,7 @@ function stop(reason){
   $("play").textContent=paused?"Wznów": "Spróbuj ponownie";
 }
 function start(){
+  if(mode==="ending"){stop("lost");return}
   if(mode==="win"||mode==="lost")reset();
   try{initAudio()}catch{audio=null}
   mode="play";$("menu").hidden=true;
@@ -108,7 +114,7 @@ window.onkeydown=e=>{
   if(e.code==="KeyM"&&!e.repeat){
     muted=!muted;sound();
   }
-  else if(e.code==="Escape")stop("pause");
+  else if(e.code==="Escape")stop(mode==="ending"?"lost":"pause");
   else if(e.code==="Enter"&&mode!=="play"&&!e.repeat){e.preventDefault();start()}
   else if(mode==="play")keys.add(e.code);
 };
@@ -127,13 +133,25 @@ function tick(){
   ai.crouched=motion.crouched;
   ai.stridePhase=motion.phase;
   ai.update(dt,p);
-  if(ai.state==="caught")stop("lost");
+  if(ai.state==="caught"){
+    keys.clear();drag=false;mode="ending";ending.begin();
+    renderDust({trail:[],airborne:[]},[]);
+    if(document.pointerLockElement)document.exitPointerLock();
+  }
   else if(Night.distance(p,maze.exit)<.52)stop("win");
 }
 function pose(dt){
+  if(mode==="lost")return;
+  if(mode==="ending"){
+    const grip=ending.update(dt);
+    animateNose(ai,t,grip);
+    if(grip.done)stop("lost");
+    return;
+  }
   hero.position.set(p.x*S,0,p.y*S);
   actor(motion,t);
-  renderDust(ai,animateNose(ai,t));
+  wake.update(t,motion,hero);
+  renderDust(ai,animateNose(ai,t),1-.91*ai.reach);
   const view=orbit.solve(dt,p,maze,fixtures,S,motion.low);
   camera.position.set(view.x,view.height,view.z);
   camera.rotation.set(-view.pitch,orbit.yaw,0,"YXZ");
@@ -151,16 +169,16 @@ function resize(){
 window.onresize=resize;
 function frame(now){
   const dt=Math.max(0,Math.min(.1,(now-clock)/1000));clock=now;
-  if(mode===renderedMode&&mode!=="play"&&mode!=="intro"){
+  if(mode===renderedMode&&mode!=="play"&&mode!=="intro"&&mode!=="ending"){
     requestAnimationFrame(frame);return;
   }
   if(mode==="play"){
     orbit.move(dt,down("ArrowLeft")-down("ArrowRight"),down("ArrowDown")-down("ArrowUp"));
     t+=dt;acc+=dt;
     while(acc>=1/60&&mode==="play"){tick();acc-=1/60}
-  }else if(mode==="intro")t+=dt;
-  pose(dt);weather(t,p,ai);specks(t);sound();
-  drawIllustration();renderedMode=mode;
+  }else if(mode==="intro"||mode==="ending")t+=dt;
+  pose(dt);showDetails(hero,mode==='play');weather(t,p,ai);specks(t);sound();
+  drawIllustration(t);renderedMode=mode;
   requestAnimationFrame(frame);
 }
 reset();resize();frame(clock);

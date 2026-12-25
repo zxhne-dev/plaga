@@ -20,6 +20,25 @@ class Orbit {
     this.yaw+=(this.heading-this.yaw)*k;
     this.pitch+=(this.tilt-this.pitch)*k;
   }
+  // Pick a continuous clear sightline for the entire catch, including corners.
+  shot(p,hunter,maze,fixtures,S,aspect){
+    const target=Math.min(4.7,2.65/Math.min(1,aspect));
+    let best;
+    for(let i=0;i<32;i++){
+      const delta=(i>16?i-32:i)*Math.PI/16,yaw=this.yaw+delta;
+      const x=Math.sin(yaw),z=Math.cos(yaw);
+      let distance=maze.camera(p,x,z,target/S)*S;
+      for(const f of fixtures){
+        const dx=f.g.position.x-p.x*S,dz=f.g.position.z-p.y*S;
+        const along=dx*x+dz*z,side=Math.abs(dx*z-dz*x);
+        if(along>0&&side<.72)distance=Math.min(distance,Math.max(0,along-Math.sqrt(.72**2-side**2)));
+      }
+      const dx=(hunter.x-p.x)*S,dz=(hunter.y-p.y)*S;
+      const score=distance-.3*Math.abs(delta)-.8*Math.max(0,dx*x+dz*z);
+      if(!best||score>best.score)best={score,distance,yaw,x,z};
+    }
+    return best;
+  }
   solve(dt,p,maze,fixtures,S,low=0){
     const x=Math.sin(this.yaw),z=Math.cos(this.yaw);
     const horizontal=this.distance*Math.cos(Math.max(-.25,this.pitch));

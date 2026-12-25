@@ -21,7 +21,7 @@ function createDust(particles){
       if(n){attr.addUpdateRange(0,n*3);attr.needsUpdate=true}
     }
   }
-  return (h,nostrils)=>{
+  return (h,nostrils,visibility=1)=>{
     let n=0,b=0;
     const threads=Math.min(740,2*Math.floor(3500/Math.max(1,h.airborne.length)));
     function scatter(s,flying){
@@ -61,6 +61,7 @@ function createDust(particles){
           y+=(to.y-y)*rise+curl*(overWall?1.32:.47);
           k*=Math.min(1,(1-a)*17)*(1+.4*curl);
         }
+        if(flying)k*=visibility;
         if(thread){
           point(stream,b++,x,y,z,k*Math.min(1,(front-tail)*6)*2.7/Math.sqrt(h.airborne.length),false);
         }else{

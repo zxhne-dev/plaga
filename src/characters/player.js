@@ -41,7 +41,13 @@ function createPlayer(root,bytes){
   let animate=()=>{};
   function attach(data){
     const model=readCrab(data,T);
+    // Measure the unposed GLB once. Scaling its parent keeps the joint solver
+    // in the original model units and leaves the soles on the floor.
+    const bounds=new T.Box3().setFromObject(model.rig,true);
+    rig.scale.setScalar(1.67/(bounds.max.y-bounds.min.y));
+    rig.position.y=-bounds.min.y*rig.scale.y;
     animate=crabMotion(model.parts);
+    if(typeof studio!=="undefined")studio.outfit(model.parts);
     rig.add(model.rig);
   }
   if(bytes)attach(bytes);

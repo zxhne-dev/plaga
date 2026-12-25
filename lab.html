@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plaga · Laboratorium AI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a1016;color:#edf4fa;font:15px system-ui,sans-serif}
+main{width:min(1200px,95%);margin:4vh auto}header,.row,.bar,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+small,b,time{font:12px monospace;letter-spacing:1.2px;color:#93acbf}h1{font-size:clamp(23px,3vw,34px);margin:5px 0 16px;letter-spacing:-1px}
+button{color:inherit;background:#192733;border:1px solid #304554;padding:10px 15px;border-radius:7px;cursor:pointer;font-weight:600}button:hover{border-color:#86d3ec}
+#pause{background:#acecdd;color:#102624}section{display:grid;grid-template-columns:1fr 264px;gap:16px;margin:12px 0}
+article,aside{background:#101b25;border:1px solid #263746;border-radius:12px;overflow:hidden}
+.bar,footer{padding:14px 18px;font-size:13px;color:#bfd0de}canvas{width:100%;display:block;cursor:crosshair;touch-action:none}
+aside{padding:20px}h2{font-size:25px;margin:6px 0 18px;color:#ff977c}hr{border:none;border-top:1px solid #283844;margin:20px 0}
+.meter{height:5px;background:#273948;margin:9px 0 16px;border-radius:4px;overflow:hidden}.meter div{height:100%;background:#ff977c}
+#breath{background:#8acbff}.row{font-size:14px;color:#afc3d2}strong{color:#f5fbff;font-variant-numeric:tabular-nums}
+#log div{margin:11px 0;font-size:13px}time{margin-right:12px;letter-spacing:0}p{color:#b1c6d6;line-height:1.8;margin:6px 0}kbd{color:white;background:#1a2934;border-radius:4px;padding:3px 6px}
+input{accent-color:#acecdd}footer span:before{content:'●';color:var(--dot);margin-right:6px}
+@media(max-width:850px){section{grid-template-columns:1fr}main{margin:15px auto}aside{padding:14px}#log{display:flex;gap:10px;flex-wrap:wrap}}
+</style>
+<main>
+<header><div><small>PLAGA &nbsp; / &nbsp; MODUŁ 01</small><h1>Laboratorium tropienia</h1></div>
+<div class="row"><button id="pause">▶ Uruchom</button><button id="step">Krok 0,1 s</button><button id="reset">Od nowa</button></div></header>
+<section>
+<article>
+<div class="bar"><b>POLIGON 01</b><label><input id="debug" type="checkbox" checked> Pokaż percepcję i trasę</label><strong id="clock">0.0 s</strong></div>
+<canvas id="map" width="1440" height="900" aria-label="Mapa testowa AI"></canvas>
+<footer><span style="--dot:#8ffbce">Gracz</span><span style="--dot:#ff805e">Tropiciel</span><span style="--dot:#60c5ff">Ślad</span><span style="--dot:#ffda8b">Światło</span></footer>
+</article>
+<aside>
+<small>STAN TROPICIELA</small><h2 id="state"></h2>
+<div class="row">Pewność tropu <strong id="value"></strong></div><div class="meter"><div id="confidence"></div></div>
+<div class="row">Wdech <strong id="amount"></strong></div><div class="meter"><div id="breath"></div></div>
+<div class="row">Punkty śladu <strong id="points"></strong></div><hr>
+<small>RUCH GRACZA</small><p id="motion"></p>
+<label><input type="checkbox" id="sneak"> Skradaj się</label><hr>
+<small>OSTATNIE ZMIANY</small><div id="log"></div>
+</aside>
+</section>
+<p><kbd>WASD</kbd> lub kliknięcie na mapie steruje graczem. <kbd>Shift</kbd> sprint &nbsp; <kbd>C</kbd> skradanie &nbsp; <kbd>Spacja</kbd> pauza &nbsp; <kbd>R</kbd> reset</p>
+<p>Przebiegnij przed tropicielem, skręć za ścianę i zwolnij. Podczas wdechu osłoń się lub wejdź w światło. Krzyżyk oznacza ostatni wykryty sygnał.</p>
+</main>
+<script src="src/logic/hunter.js"></script>
+<script src="lab.js"></script>
+</html>

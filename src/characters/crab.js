@@ -1,4 +1,16 @@
 "use strict";
+// Use the smooth silhouette for Fresnel, leaving fabric normals to the PBR lobes.
+function characterRim(shader){
+  shader.fragmentShader=shader.fragmentShader.replace("#include <opaque_fragment>",`
+    float edge = 1.0 - saturate(dot(nonPerturbedNormal, geometryViewDir));
+    vec3 skyRim = irradiance * vec3(0.29, 0.35, 0.46);
+    float width = fwidth(edge);
+    outgoingLight += skyRim * edge * edge * edge * (1.-.8*smoothstep(.12,.58,width));
+    // Let sky fill reveal some local colour even in a deep cast shadow.
+    outgoingLight += material.diffuseColor * dot(irradiance, vec3(0.04, 0.12, 0.03));
+    #include <opaque_fragment>`);
+}
+
 // Reader for the uncompressed, rigid, indexed meshes exported by art/crab/build.py.
 function readCrab(bytes,T){
   const view=new DataView(bytes),u32=i=>view.getUint32(i,true);
@@ -29,8 +41,8 @@ function readCrab(bytes,T){
     const sheen=extensions?.KHR_materials_sheen;
     const Material=sheen?T.MeshPhysicalMaterial:T.MeshStandardMaterial;
     const m=new Material({name,color,map,roughness:p.roughnessFactor??1,metalness:p.metallicFactor??1,
-      side:doubleSided?T.DoubleSide:T.FrontSide,
-      emissive:color.clone(),emissiveMap:map,emissiveIntensity:.31});
+      side:doubleSided?T.DoubleSide:T.FrontSide});
+    m.onBeforeCompile=characterRim;
     if(normalTexture){
       m.normalMap=images[gltf.textures[normalTexture.index].source];
       m.normalScale.setScalar(normalTexture.scale??1);
@@ -43,6 +55,10 @@ function readCrab(bytes,T){
     return m;
   });
   const parts={};
+  // The shell and garment surfaces already cover the seams, tiny joints and
+  // highlights. Don't draw them again into each shadow face and the puddles.
+  const details=new Set(["Nić","Bursztyn","Refleks","Wypustka","Sznurówki","Bieżnik",
+    "Masa perłowa","Siatka","Kasztan2","Kasztan3"]);
   function build(id){
     const node=gltf.nodes[id],g=new T.Group();
     g.name=node.name;parts[g.name]=g;
@@ -56,7 +72,10 @@ function readCrab(bytes,T){
       geo.setAttribute("uv",attribute(a.TEXCOORD_0));
       geo.setIndex(attribute(p.indices));
       const mesh=new T.Mesh(geo,mats[p.material]);
-      mesh.castShadow=mesh.receiveShadow=true;
+      const fine=details.has(mesh.material.name)||
+        (node.name.startsWith("Spur")&&!/^(Pancerz|Róg)/.test(mesh.material.name));
+      mesh.castShadow=!fine;mesh.receiveShadow=true;
+      if(fine)mesh.layers.set(1);
       g.add(mesh);
     }
     for(const child of node.children||[])g.add(build(child));
